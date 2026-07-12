@@ -1824,7 +1824,38 @@ static mp_obj_t mp_lv_funcptr(const mp_lv_obj_fun_builtin_var_t *mp_fun, void *l
 }
 
 // Missing implementation for 64bit integer conversion
+#if MICROPY_LONGINT_IMPL == MICROPY_LONGINT_IMPL_MPZ
+#include "py/objint.h"
+#include "py/mpz.h"
 
+// Helper function to convert MicroPython object to unsigned long long
+unsigned long long mp_obj_get_ull(mp_obj_t obj) {
+    if (mp_obj_is_small_int(obj)) {
+        mp_int_t val = MP_OBJ_SMALL_INT_VALUE(obj);
+        if (val < 0) {
+            mp_raise_ValueError(MP_ERROR_TEXT("negative value cannot be converted to an unsigned integer"));
+        }
+        return (unsigned long long)val;
+    } 
+    
+    // FIX: Using mp_obj_is_exact_type bypasses the basic-type safety assert macro
+    if (mp_obj_is_exact_type(obj, &mp_type_int)) {
+        mp_obj_int_t *self = MP_OBJ_TO_PTR(obj);
+        unsigned long long val = 0;
+        
+        // Use mpz library conversion
+        if (mpz_as_uint_checked(&self->mpz, (mp_uint_t*)&val)) {
+            return val;
+        } else {
+            mp_raise_ValueError(MP_ERROR_TEXT("integer too large to fit into unsigned long long"));
+        }
+    }
+    
+    mp_raise_TypeError(MP_ERROR_TEXT("can't convert object to an unsigned integer"));
+    return 0;
+}
+
+#else
 static unsigned long long mp_obj_get_ull(mp_obj_t obj)
 {
     if (mp_obj_is_small_int(obj))
@@ -1835,7 +1866,7 @@ static unsigned long long mp_obj_get_ull(mp_obj_t obj)
     mp_obj_int_to_bytes_impl(obj, big_endian, sizeof(val), (byte*)&val);
     return val;
 }
-
+#endif
 
 // Array of natives
 
