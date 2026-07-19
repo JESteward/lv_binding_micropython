@@ -1,7 +1,8 @@
 [submodule "lvgl"]
 	path = lvgl
 	url = https://github.com/JESteward/lvgl.git
-	branch = master
+	branch = initial 
 [submodule "micropython/pycparser"]
 	path = pycparser
 	url = https://github.com/JESteward/pycparser.git
+	branch = initial
